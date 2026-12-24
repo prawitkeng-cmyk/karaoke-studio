@@ -1251,7 +1251,7 @@
                 <button class="btn btn-primary btn-sm" id="btnLocalPlayPause" type="button" disabled>▶ เล่น</button>
                 <button class="btn btn-sm" id="btnLocalStop" type="button" disabled>⏹ หยุด</button>
               </div>
-              <span class="hint-text" id="localFxSummary">Vocal Cut: 0% • Speed: 1.00x</span>
+              <span class="hint-text" id="localFxSummary">เสียงร้องต้นฉบับ: 100% • Speed: 1.00x</span>
             </div>
           </div>
         </div>
@@ -1457,13 +1457,22 @@
                 <div class="meter-bar"><div class="meter-fill" id="micMeterFill"></div></div>
               </div>
 
-              <!-- Mic Gain -->
+              <!-- Mic Gain (Singer Voice %) -->
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>ความดังไมค์ (Mic Gain)</span>
+                  <span>🎤 เสียงคนร้อง / ไมค์ (Voice %)</span>
                   <span class="slider-value" id="valMicGain">100%</span>
                 </div>
                 <input type="range" id="rngMicGain" min="0" max="2.5" step="0.05" value="1" />
+              </div>
+
+              <!-- YouTube Original Volume % -->
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>🔊 เสียงเพลงต้นฉบับ YouTube (%)</span>
+                  <span class="slider-value" id="valYtVol">100%</span>
+                </div>
+                <input type="range" id="rngYtVol" min="0" max="100" step="1" value="100" />
               </div>
 
               <!-- Echo / Delay -->
@@ -1515,22 +1524,36 @@
             <!-- MODE B: LOCAL BACKING TRACK / MP3 -->
             <div class="subcard">
               <div class="subcard-header">
-                <h3 class="subcard-title">💿 โหมด B: ไฟล์เสียงในเครื่อง (Vocal Cut)</h3>
+                <h3 class="subcard-title">💿 โหมด B: ไฟล์เสียงในเครื่อง (ปรับเสียงร้องต้นฉบับ %)</h3>
               </div>
-              <p class="hint-text">อัปโหลดไฟล์ .mp3 / .wav จากเครื่องเพื่อตัดเสียงร้องด้วยเทคนิคกลับเฟส (L - R) ปรับคีย์/ความเร็ว และใส่ EQ/Echo</p>
+              <p class="hint-text">เลือกไฟล์ .mp3 / .wav จากเครื่องเพื่อปรับลดเสียงนักร้องต้นฉบับเป็น % (0% = ตัดเสียงร้องสุด, 100% = ต้นฉบับเต็ม) พร้อมปรับคีย์และ EQ</p>
 
               <div id="localErrorBox" class="alert-box alert-error hidden" role="alert"></div>
 
               <input type="file" id="localFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" />
               <button type="button" class="btn btn-cyan" id="btnPickFileMixer">📂 เลือกไฟล์ MP3 / WAV จากเครื่อง</button>
 
-              <!-- Vocal Cut -->
+              <!-- Original Vocal Level % (100% = full original, 0% = max L-R vocal cut) -->
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>ตัดเสียงร้อง (Vocal Cut L-R)</span>
-                  <span class="slider-value" id="valVocalCut">0%</span>
+                  <span>🗣️ เสียงนักร้องต้นฉบับ (Original Vocal %)</span>
+                  <span class="slider-value" id="valVocalCut">100% (ต้นฉบับ)</span>
                 </div>
-                <input type="range" id="rngVocalCut" min="0" max="1" step="0.02" value="0" />
+                <input type="range" id="rngVocalCut" min="0" max="100" step="1" value="100" />
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:2px;">
+                  <button type="button" class="btn btn-sm" data-vocal-preset="0" style="flex:1; min-height:32px;">0% ตัดเสียงร้อง</button>
+                  <button type="button" class="btn btn-sm" data-vocal-preset="35" style="flex:1; min-height:32px;">35% ร้องคลอ</button>
+                  <button type="button" class="btn btn-sm" data-vocal-preset="100" style="flex:1; min-height:32px;">100% ต้นฉบับ</button>
+                </div>
+              </div>
+
+              <!-- Local Backing Track Master Volume % -->
+              <div class="slider-row">
+                <div class="slider-label">
+                  <span>🎵 ระดับเสียงดนตรี / ไฟล์เพลง (%)</span>
+                  <span class="slider-value" id="valLocalVol">100%</span>
+                </div>
+                <input type="range" id="rngLocalVol" min="0" max="150" step="1" value="100" />
               </div>
 
               <!-- Speed / Key -->
@@ -3050,6 +3073,19 @@
         });
       });
 
+      // YouTube Original Volume %
+      const rngYtVol = $('rngYtVol');
+      const valYtVol = $('valYtVol');
+      if (rngYtVol && valYtVol) {
+        rngYtVol.addEventListener('input', () => {
+          const v = Number(rngYtVol.value);
+          valYtVol.textContent = `${v}%`;
+          if (state.ytPlayer && typeof state.ytPlayer.setVolume === 'function') {
+            state.ytPlayer.setVolume(v);
+          }
+        });
+      }
+
       // ------------------------------------------
       // MODE B: LOCAL AUDIO FILE + VOCAL CUT (L - R) + SPEED/KEY + EQ/ECHO
       // ------------------------------------------
@@ -3071,6 +3107,7 @@
         echoDelay: null,
         echoFb: null,
         echoWet: null,
+        masterGain: null,
         analyser: null,
         vizRaf: null
       };
@@ -3080,9 +3117,11 @@
         const ctx = ensureAudioContext();
         localAudio.source = ctx.createMediaElementSource(els.localAudioEl);
 
-        // Dry stereo path (original music)
+        const origVocalRatio = Number(els.rngVocalCut.value) / 100; // 1 = full original, 0 = max L-R vocal cut
+
+        // Dry stereo path (original music + vocals)
         localAudio.dryStereoGain = ctx.createGain();
-        localAudio.dryStereoGain.gain.value = 1 - Number(els.rngVocalCut.value);
+        localAudio.dryStereoGain.gain.value = origVocalRatio;
 
         // Phase Cancellation (L - R) path:
         // Split L (ch 0) and R (ch 1) -> invert R by gain(-1) -> sum both into vocalCutSum
@@ -3093,7 +3132,7 @@
         localAudio.vocalCutSum.gain.value = 1.0;
 
         localAudio.wetVocalCutGain = ctx.createGain();
-        localAudio.wetVocalCutGain.gain.value = Number(els.rngVocalCut.value);
+        localAudio.wetVocalCutGain.gain.value = 1 - origVocalRatio;
 
         // 3-Band EQ for local track
         localAudio.eqLow = ctx.createBiquadFilter();
@@ -3122,6 +3161,9 @@
         localAudio.echoWet = ctx.createGain();
         localAudio.echoWet.gain.value = Number(els.rngLocalEcho.value);
 
+        localAudio.masterGain = ctx.createGain();
+        localAudio.masterGain.gain.value = Number($('rngLocalVol').value) / 100;
+
         localAudio.analyser = ctx.createAnalyser();
         localAudio.analyser.fftSize = 128;
 
@@ -3137,19 +3179,20 @@
         localAudio.vocalCutSum.connect(localAudio.wetVocalCutGain);
         localAudio.wetVocalCutGain.connect(localAudio.eqLow);
 
-        // Wire EQ -> Echo -> Analyser -> Destination
+        // Wire EQ -> Echo -> MasterGain -> Analyser -> Destination
         localAudio.eqLow.connect(localAudio.eqMid);
         localAudio.eqMid.connect(localAudio.eqHigh);
 
         localAudio.eqHigh.connect(localAudio.echoDry);
-        localAudio.echoDry.connect(localAudio.analyser);
+        localAudio.echoDry.connect(localAudio.masterGain);
 
         localAudio.eqHigh.connect(localAudio.echoDelay);
         localAudio.echoDelay.connect(localAudio.echoFb);
         localAudio.echoFb.connect(localAudio.echoDelay);
         localAudio.echoDelay.connect(localAudio.echoWet);
-        localAudio.echoWet.connect(localAudio.analyser);
+        localAudio.echoWet.connect(localAudio.masterGain);
 
+        localAudio.masterGain.connect(localAudio.analyser);
         localAudio.analyser.connect(ctx.destination);
         localAudio.initialized = true;
       }
@@ -3162,9 +3205,9 @@
       }
 
       function updateLocalFxSummary() {
-        const cutPct = Math.round(Number(els.rngVocalCut.value) * 100);
+        const vocalPct = Math.round(Number(els.rngVocalCut.value));
         const rate = Number(els.rngLocalRate.value).toFixed(2);
-        els.localFxSummary.textContent = `Vocal Cut: ${cutPct}% • Speed: ${rate}x`;
+        els.localFxSummary.textContent = `เสียงร้องต้นฉบับ: ${vocalPct}% • Speed: ${rate}x`;
       }
 
       function drawVisualizer() {
@@ -3297,14 +3340,35 @@
 
       // Local FX Controls
       els.rngVocalCut.addEventListener('input', () => {
-        const amt = Number(els.rngVocalCut.value);
-        els.valVocalCut.textContent = `${Math.round(amt * 100)}%`;
+        const pct = Math.round(Number(els.rngVocalCut.value));
+        const origRatio = pct / 100; // 1 = full original, 0 = max L-R vocal cut
+        const suffix = pct === 0 ? ' (ตัดเสียงร้องสุด)' : pct === 100 ? ' (ต้นฉบับ)' : '';
+        els.valVocalCut.textContent = `${pct}%${suffix}`;
         if (localAudio.initialized && audioCtx) {
-          localAudio.dryStereoGain.gain.setTargetAtTime(1 - amt, audioCtx.currentTime, 0.02);
-          localAudio.wetVocalCutGain.gain.setTargetAtTime(amt, audioCtx.currentTime, 0.02);
+          localAudio.dryStereoGain.gain.setTargetAtTime(origRatio, audioCtx.currentTime, 0.02);
+          localAudio.wetVocalCutGain.gain.setTargetAtTime(1 - origRatio, audioCtx.currentTime, 0.02);
         }
         updateLocalFxSummary();
       });
+
+      document.querySelectorAll('button[data-vocal-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          els.rngVocalCut.value = btn.dataset.vocalPreset;
+          els.rngVocalCut.dispatchEvent(new Event('input'));
+        });
+      });
+
+      const rngLocalVol = $('rngLocalVol');
+      const valLocalVol = $('valLocalVol');
+      if (rngLocalVol && valLocalVol) {
+        rngLocalVol.addEventListener('input', () => {
+          const pct = Math.round(Number(rngLocalVol.value));
+          valLocalVol.textContent = `${pct}%`;
+          if (localAudio.masterGain && audioCtx) {
+            localAudio.masterGain.gain.setTargetAtTime(pct / 100, audioCtx.currentTime, 0.02);
+          }
+        });
+      }
 
       els.rngLocalRate.addEventListener('input', () => {
         const rate = Number(els.rngLocalRate.value);
@@ -3333,8 +3397,12 @@
       bindEqSlider(els.rngLocalTreble, els.valLocalTreble, () => localAudio.eqHigh);
 
       els.btnResetLocalFx.addEventListener('click', () => {
-        els.rngVocalCut.value = '0';
+        els.rngVocalCut.value = '100';
         els.rngVocalCut.dispatchEvent(new Event('input'));
+        if (rngLocalVol) {
+          rngLocalVol.value = '100';
+          rngLocalVol.dispatchEvent(new Event('input'));
+        }
         els.rngLocalRate.value = '1';
         els.rngLocalRate.dispatchEvent(new Event('input'));
         els.rngLocalEcho.value = '0';
