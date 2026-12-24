@@ -1212,6 +1212,58 @@
       transition: width 600ms cubic-bezier(0.2, 0, 0, 1);
     }
 
+    .local-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #000;
+      z-index: 0;
+    }
+
+    .local-stage > *:not(.local-video) {
+      position: relative;
+      z-index: 1;
+    }
+
+    .local-stage.has-video .local-stage-top,
+    .local-stage.has-video .local-controls {
+      background: linear-gradient(180deg, rgba(5, 7, 14, 0.78), rgba(5, 7, 14, 0.45));
+      backdrop-filter: blur(4px);
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+
+    .search-mode-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+    }
+
+    .search-mode-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .search-mode-btn.active {
+      background: rgba(244, 63, 94, 0.2);
+      border-color: rgba(244, 63, 94, 0.55);
+      color: #fff;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1256,12 +1308,13 @@
           <p>ค้นหาเพลง YouTube ด้านล่าง หรือวางลิงก์ YouTube เพื่อเพิ่มเข้าคิวและเริ่มร้องได้เลย</p>
         </div>
 
-        <!-- Mode B: Local Audio Stage -->
+        <!-- Mode B: Local Video & Audio Stage -->
         <div id="localStage" class="local-stage">
+          <video id="localAudioEl" class="local-video hidden" playsinline crossorigin="anonymous" preload="metadata"></video>
           <div class="local-stage-top">
             <div style="min-width:0; flex:1;">
-              <span class="local-badge" id="localStatusBadge">🎧 โหมดไฟล์เสียงในเครื่อง</span>
-              <h2 class="local-track-title" id="localTrackName">ยังไม่ได้เลือกไฟล์เสียง (.mp3 / .wav)</h2>
+              <span class="local-badge" id="localStatusBadge">🎬 โหมดไฟล์ภาพ/เสียงในเครื่อง</span>
+              <h2 class="local-track-title" id="localTrackName">ยังไม่ได้เลือกไฟล์วิดีโอ (.mp4) หรือเสียง (.mp3 / .wav)</h2>
             </div>
             <button class="btn btn-sm btn-cyan" id="btnPickFileTop" type="button">เลือกไฟล์</button>
           </div>
@@ -1342,10 +1395,11 @@
             </button>
           </form>
 
-          <!-- Auto-append Karaoke Toggle -->
-          <div class="toggle-row">
-            <label for="toggleAutoKaraoke">เติมคำว่า "คาราโอเกะ / karaoke" อัตโนมัติเวลาค้นหา</label>
-            <button type="button" id="toggleAutoKaraoke" class="switch" role="switch" aria-checked="true" aria-label="เติมคำว่าคาราโอเกะอัตโนมัติ"></button>
+          <!-- 3-Way Search Mode Selector -->
+          <div class="search-mode-bar" id="searchModeBar" role="radiogroup" aria-label="เลือกโหมดค้นหาเพลง">
+            <button type="button" class="search-mode-btn active" data-search-mode="karaoke" aria-pressed="true">🎤 คาราโอเกะ (ดนตรีเปล่า)</button>
+            <button type="button" class="search-mode-btn" data-search-mode="original" aria-pressed="false">🎧 มีเสียงร้อง (MV)</button>
+            <button type="button" class="search-mode-btn" data-search-mode="raw" aria-pressed="false">🔎 ค้นหาตรงตัว</button>
           </div>
 
           <!-- Keyless Quick-Search Card (Shown when searching without API Key) -->
@@ -1549,17 +1603,24 @@
               </div>
             </div>
 
-            <!-- MODE B: LOCAL BACKING TRACK / MP3 -->
+            <!-- MODE B: LOCAL VIDEO & AUDIO + VOCAL SEPARATION -->
             <div class="subcard">
               <div class="subcard-header">
-                <h3 class="subcard-title">💿 โหมด B: ไฟล์เสียงในเครื่อง (ปรับเสียงร้องต้นฉบับ %)</h3>
+                <h3 class="subcard-title">🎬 โหมด B: ไฟล์ภาพและเสียงในเครื่อง (แยก/ตัดเสียงร้อง %)</h3>
               </div>
-              <p class="hint-text">เลือกไฟล์ .mp3 / .wav จากเครื่องเพื่อปรับลดเสียงนักร้องต้นฉบับเป็น % (0% = ตัดเสียงร้องสุด, 100% = ต้นฉบับเต็ม) พร้อมปรับคีย์และ EQ</p>
+              <p class="hint-text">รองรับทั้ง <strong>วิดีโอ (.mp4 / .webm)</strong> แสดงภาพเต็มจอ 16:9 และ <strong>ไฟล์เสียง (.mp3 / .wav)</strong> ปรับเสียงนักร้องต้นฉบับ 0–100% ได้จริง หรือใส่ไฟล์เสียงร้องแยกแทร็ก (Stem) ซิงก์คู่กันเพื่อแยกเสียงร้องสะอาด 100%</p>
 
               <div id="localErrorBox" class="alert-box alert-error hidden" role="alert"></div>
 
-              <input type="file" id="localFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" />
-              <button type="button" class="btn btn-cyan" id="btnPickFileMixer">📂 เลือกไฟล์ MP3 / WAV จากเครื่อง</button>
+              <input type="file" id="localFileInput" accept="video/*,audio/*,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg" class="hidden" />
+              <input type="file" id="localVocalFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg" class="hidden" />
+
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-cyan" id="btnPickFileMixer" style="flex:1;">📂 เลือกไฟล์วิดีโอ MP4 / เพลง MP3</button>
+                <button type="button" class="btn btn-sm" id="btnPickVocalStem" title="เลือกไฟล์เสียงร้องแยกแทร็ก (Stem) เพื่อเล่นซิงก์และคุมความดัง 0-100% แยกจากดนตรี">🗣️ แนบแทร็กเสียงร้อง (Stem)</button>
+                <button type="button" class="btn btn-sm btn-danger hidden" id="btnClearVocalStem" title="ถอดแทร็กเสียงร้องแยก">✕</button>
+              </div>
+              <p class="hint-text hidden" id="vocalStemStatus" style="color:#6EE7B7;"></p>
 
               <!-- Original Vocal Level % (100% = full original, 0% = max L-R vocal cut) -->
               <div class="slider-row">
@@ -1633,8 +1694,8 @@
     </section>
   </div>
 
-  <!-- Hidden HTML5 Audio Element for Mode B -->
-  <audio id="localAudioEl" crossorigin="anonymous" preload="metadata"></audio>
+  <!-- Hidden HTML5 Audio Element for Optional Separate Vocal Stem (Mode B Dual-Track) -->
+  <audio id="localVocalEl" crossorigin="anonymous" preload="metadata"></audio>
 
   <!-- Karaoke Score Modal (เต็ม 100 ประเมินตามเสียงและคีย์) -->
   <div id="scoreOverlay" class="score-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
@@ -1705,7 +1766,7 @@
       // ==========================================
       const STORAGE = {
         API_KEY: 'karaoke_yt_api_key_v1',
-        AUTO_KARAOKE: 'karaoke_auto_suffix_v1',
+        SEARCH_MODE: 'karaoke_search_mode_v1',
         QUEUE: 'karaoke_queue_v1',
         FAVORITES: 'karaoke_favorites_v1',
         NOW_PLAYING: 'karaoke_now_playing_v1',
@@ -1728,7 +1789,7 @@
       const state = {
         stageMode: 'youtube', // 'youtube' | 'local'
         drawerCollapsed: false,
-        autoKaraoke: loadJSON(STORAGE.AUTO_KARAOKE, true),
+        searchMode: localStorage.getItem(STORAGE.SEARCH_MODE) || 'karaoke',
         apiKey: localStorage.getItem(STORAGE.API_KEY) || '',
         queue: loadJSON(STORAGE.QUEUE, []),
         favorites: loadJSON(STORAGE.FAVORITES, []),
@@ -1777,7 +1838,7 @@
         searchInput: $('searchInput'),
         btnVoiceSearch: $('btnVoiceSearch'),
         btnSearchSubmit: $('btnSearchSubmit'),
-        toggleAutoKaraoke: $('toggleAutoKaraoke'),
+        searchModeBar: $('searchModeBar'),
         btnToggleApiPanel: $('btnToggleApiPanel'),
         apiKeyStatusText: $('apiKeyStatusText'),
         apiKeyPanel: $('apiKeyPanel'),
@@ -2668,9 +2729,11 @@
         }
 
         let query = rawQuery;
-        if (state.autoKaraoke && !/(คาราโอเกะ|karaoke)/i.test(query)) {
+        if (state.searchMode === 'karaoke' && !/(คาราโอเกะ|karaoke)/i.test(query)) {
           const hasThai = /[\u0E00-\u0E7F]/.test(query);
           query = `${query} ${hasThai ? 'คาราโอเกะ' : 'karaoke'}`;
+        } else if (state.searchMode === 'original' && !/(official|mv|audio|lyrics)/i.test(query)) {
+          query = `${query} Official MV`;
         }
 
         // Keyless Quick-Search Mode when no YouTube Data API v3 Key is configured
@@ -3347,11 +3410,115 @@
         localAudio.vizRaf = requestAnimationFrame(drawVisualizer);
       }
 
+      const localVocalEl = $('localVocalEl');
+      const localVocalFileInput = $('localVocalFileInput');
+      const btnPickVocalStem = $('btnPickVocalStem');
+      const btnClearVocalStem = $('btnClearVocalStem');
+      const vocalStemStatus = $('vocalStemStatus');
+
+      let vocalStem = {
+        initialized: false,
+        active: false,
+        objectUrl: null,
+        fileName: '',
+        source: null,
+        gain: null
+      };
+
+      function initVocalStemGraph() {
+        if (vocalStem.initialized) return;
+        const ctx = ensureAudioContext();
+        vocalStem.source = ctx.createMediaElementSource(localVocalEl);
+        vocalStem.gain = ctx.createGain();
+        vocalStem.gain.gain.value = Number(els.rngVocalCut.value) / 100;
+        vocalStem.source.connect(vocalStem.gain);
+        vocalStem.gain.connect(ctx.destination);
+        vocalStem.initialized = true;
+      }
+
+      function applyVocalBalance() {
+        const pct = Math.round(Number(els.rngVocalCut.value));
+        const ratio = pct / 100;
+        const suffix = pct === 0 ? ' (ปิดเสียงร้อง)' : pct === 100 ? ' (ต้นฉบับเต็ม)' : '';
+        els.valVocalCut.textContent = `${pct}%${suffix}`;
+
+        if (audioCtx) {
+          if (vocalStem.active) {
+            // Dual-Track Stem Mode: keep main track 100% pure stereo, adjust separate Vocal Stem Gain directly!
+            if (localAudio.initialized) {
+              localAudio.dryStereoGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.02);
+              localAudio.wetVocalCutGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+            }
+            if (vocalStem.gain) {
+              vocalStem.gain.gain.setTargetAtTime(ratio, audioCtx.currentTime, 0.02);
+            }
+          } else if (localAudio.initialized) {
+            // Single-File Mode: real-time L-R Phase Cancellation Vocal Cut
+            localAudio.dryStereoGain.gain.setTargetAtTime(ratio, audioCtx.currentTime, 0.02);
+            localAudio.wetVocalCutGain.gain.setTargetAtTime(1 - ratio, audioCtx.currentTime, 0.02);
+          }
+        }
+        updateLocalFxSummary();
+      }
+
+      function syncVocalPitchRate() {
+        if (!vocalStem.active) return;
+        const rate = Number(els.rngLocalRate.value);
+        const preserve = !localAudio.keyShift;
+        localVocalEl.playbackRate = rate;
+        if ('preservesPitch' in localVocalEl) localVocalEl.preservesPitch = preserve;
+        else if ('mozPreservesPitch' in localVocalEl) localVocalEl.mozPreservesPitch = preserve;
+        else if ('webkitPreservesPitch' in localVocalEl) localVocalEl.webkitPreservesPitch = preserve;
+      }
+
       function triggerPickLocalFile() {
         els.localFileInput.click();
       }
       els.btnPickFileTop.addEventListener('click', triggerPickLocalFile);
       els.btnPickFileMixer.addEventListener('click', triggerPickLocalFile);
+
+      btnPickVocalStem.addEventListener('click', () => localVocalFileInput.click());
+
+      localVocalFileInput.addEventListener('change', () => {
+        const file = localVocalFileInput.files?.[0];
+        if (!file) return;
+        try {
+          initVocalStemGraph();
+          if (vocalStem.objectUrl) URL.revokeObjectURL(vocalStem.objectUrl);
+          vocalStem.objectUrl = URL.createObjectURL(file);
+          vocalStem.fileName = file.name;
+          vocalStem.active = true;
+
+          localVocalEl.src = vocalStem.objectUrl;
+          localVocalEl.currentTime = els.localAudioEl.currentTime || 0;
+          syncVocalPitchRate();
+
+          vocalStemStatus.textContent = `✅ โหมดแยกแทร็กสมบูรณ์: ซิงก์เสียงร้อง "${file.name}" (ปรับ 0–100% ได้สะอาดกริบ)`;
+          vocalStemStatus.classList.remove('hidden');
+          btnClearVocalStem.classList.remove('hidden');
+          applyVocalBalance();
+
+          if (!els.localAudioEl.paused) {
+            localVocalEl.play().catch(() => {});
+          }
+          showToast('แนบแทร็กเสียงร้อง (Stem) แล้ว! ปรับสไลเดอร์เสียงร้อง 0–100% ได้เลย', { type: 'success' });
+        } catch (err) {
+          setErrorBox(els.localErrorBox, `ไม่สามารถโหลดไฟล์เสียงร้องแยกได้: ${err.message}`);
+        }
+      });
+
+      btnClearVocalStem.addEventListener('click', () => {
+        localVocalEl.pause();
+        localVocalEl.removeAttribute('src');
+        localVocalEl.load();
+        vocalStem.active = false;
+        vocalStem.fileName = '';
+        vocalStemStatus.classList.add('hidden');
+        btnClearVocalStem.classList.add('hidden');
+        localVocalFileInput.value = '';
+        applyVocalBalance();
+        showToast('ถอดแทร็กเสียงร้องแยกแล้ว (กลับไปใช้ระบบตัดเสียงร้อง L-R)', { type: 'info' });
+      });
 
       els.localFileInput.addEventListener('change', () => {
         const file = els.localFileInput.files?.[0];
@@ -3367,9 +3534,10 @@
           els.localAudioEl.src = localAudio.objectUrl;
           els.localAudioEl.playbackRate = Number(els.rngLocalRate.value);
           applyLocalPitchSetting();
+          applyVocalBalance();
 
           els.localTrackName.textContent = file.name;
-          els.localStatusBadge.textContent = '💿 พร้อมเล่นไฟล์ Backing Track';
+          els.localStatusBadge.textContent = '🎬 พร้อมเล่นไฟล์ภาพ/เสียง';
           els.btnLocalPlayPause.disabled = false;
           els.btnLocalStop.disabled = false;
           els.localSeek.disabled = false;
@@ -3379,7 +3547,7 @@
             showToast('โหลดไฟล์แล้ว กดปุ่ม ▶ เล่น บนหน้าจอเพื่อเริ่มเพลง', { type: 'info' });
           });
         } catch (err) {
-          setErrorBox(els.localErrorBox, `ไม่สามารถเปิดไฟล์เสียงได้: ${err.message}`);
+          setErrorBox(els.localErrorBox, `ไม่สามารถเปิดไฟล์ได้: ${err.message}`);
         }
       });
 
@@ -3393,6 +3561,10 @@
       els.btnLocalStop.addEventListener('click', () => {
         els.localAudioEl.pause();
         els.localAudioEl.currentTime = 0;
+        if (vocalStem.active) {
+          localVocalEl.pause();
+          localVocalEl.currentTime = 0;
+        }
         els.localSeek.value = '0';
         els.localCurTime.textContent = '0:00';
       });
@@ -3400,54 +3572,61 @@
       els.localAudioEl.addEventListener('loadedmetadata', () => {
         els.localSeek.max = String(els.localAudioEl.duration || 100);
         els.localDurTime.textContent = formatTime(els.localAudioEl.duration);
+        const isVideo = els.localAudioEl.videoWidth > 0;
+        els.localAudioEl.classList.toggle('hidden', !isVideo);
+        els.localVisualizer.classList.toggle('hidden', isVideo);
+        els.localStage.classList.toggle('has-video', isVideo);
       });
 
       els.localAudioEl.addEventListener('timeupdate', () => {
         els.localSeek.value = String(els.localAudioEl.currentTime || 0);
         els.localCurTime.textContent = formatTime(els.localAudioEl.currentTime);
+        // Keep optional Vocal Stem tightly synced within 120ms
+        if (vocalStem.active && !els.localAudioEl.paused && Math.abs(localVocalEl.currentTime - els.localAudioEl.currentTime) > 0.12) {
+          localVocalEl.currentTime = els.localAudioEl.currentTime;
+        }
       });
 
       els.localAudioEl.addEventListener('play', () => {
         els.btnLocalPlayPause.textContent = '⏸ พัก';
-        els.localStatusBadge.textContent = '▶ กำลังเล่นไฟล์เสียง';
+        els.localStatusBadge.textContent = els.localAudioEl.videoWidth > 0 ? '🎬 กำลังเล่นวิดีโอ (แยกเสียงได้)' : '▶ กำลังเล่นไฟล์เสียง';
+        if (vocalStem.active) {
+          localVocalEl.currentTime = els.localAudioEl.currentTime;
+          syncVocalPitchRate();
+          localVocalEl.play().catch(() => {});
+        }
         updateNowPlayingBar();
-        drawVisualizer();
-        vocalScorer.start(`local_${localAudio.fileName}`, localAudio.fileName || 'ไฟล์เสียงในเครื่อง');
+        if (els.localAudioEl.videoWidth === 0) drawVisualizer();
+        vocalScorer.start(`local_${localAudio.fileName}`, localAudio.fileName || 'ไฟล์ในเครื่อง');
       });
 
       els.localAudioEl.addEventListener('pause', () => {
         els.btnLocalPlayPause.textContent = '▶ เล่น';
         els.localStatusBadge.textContent = '⏸ หยุดชั่วคราว';
+        if (vocalStem.active) localVocalEl.pause();
         if (localAudio.vizRaf) cancelAnimationFrame(localAudio.vizRaf);
-        drawVisualizer();
+        if (els.localAudioEl.videoWidth === 0) drawVisualizer();
         updateNowPlayingBar();
         vocalScorer.pause();
       });
 
       els.localAudioEl.addEventListener('ended', () => {
-        showKaraokeScoreModal(localAudio.fileName || 'ไฟล์เสียงในเครื่อง', false);
+        if (vocalStem.active) localVocalEl.pause();
+        showKaraokeScoreModal(localAudio.fileName || 'ไฟล์ในเครื่อง', false);
       });
 
       els.localAudioEl.addEventListener('error', () => {
-        setErrorBox(els.localErrorBox, 'ไฟล์เสียงนี้ไม่รองรับหรือไฟล์เสียหาย กรุณาลองเลือกไฟล์ .mp3 หรือ .wav อื่น');
+        setErrorBox(els.localErrorBox, 'ไฟล์นี้ไม่รองรับหรือไฟล์เสียหาย กรุณาลองเลือกไฟล์ .mp4, .webm, .mp3 หรือ .wav อื่น');
       });
 
       els.localSeek.addEventListener('input', () => {
-        els.localAudioEl.currentTime = Number(els.localSeek.value);
+        const t = Number(els.localSeek.value);
+        els.localAudioEl.currentTime = t;
+        if (vocalStem.active) localVocalEl.currentTime = t;
       });
 
       // Local FX Controls
-      els.rngVocalCut.addEventListener('input', () => {
-        const pct = Math.round(Number(els.rngVocalCut.value));
-        const origRatio = pct / 100; // 1 = full original, 0 = max L-R vocal cut
-        const suffix = pct === 0 ? ' (ตัดเสียงร้องสุด)' : pct === 100 ? ' (ต้นฉบับ)' : '';
-        els.valVocalCut.textContent = `${pct}%${suffix}`;
-        if (localAudio.initialized && audioCtx) {
-          localAudio.dryStereoGain.gain.setTargetAtTime(origRatio, audioCtx.currentTime, 0.02);
-          localAudio.wetVocalCutGain.gain.setTargetAtTime(1 - origRatio, audioCtx.currentTime, 0.02);
-        }
-        updateLocalFxSummary();
-      });
+      els.rngVocalCut.addEventListener('input', applyVocalBalance);
 
       document.querySelectorAll('button[data-vocal-preset]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -3473,6 +3652,7 @@
         els.valLocalRate.textContent = `${rate.toFixed(2)}x`;
         els.localAudioEl.playbackRate = rate;
         applyLocalPitchSetting();
+        syncVocalPitchRate();
         updateLocalFxSummary();
       });
 
