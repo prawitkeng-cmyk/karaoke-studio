@@ -1487,13 +1487,26 @@
           <div class="queue-toolbar">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" id="btnQueueNext">⏭ เล่นเพลงถัดไป (Next)</button>
-              <button type="button" class="btn btn-cyan btn-sm" id="btnLoadTop10">🎸 10 เพลงฮิตลูกทุ่ง-เพื่อชีวิต</button>
             </div>
             <button type="button" class="btn btn-danger btn-sm btn-hold" id="btnClearQueue" title="กดค้าง 1.2 วินาทีเพื่อล้างคิวทั้งหมด">
               <span class="hold-fill" id="clearQueueFill"></span>
               <span class="hold-label">🗑️ กดค้างเพื่อล้างคิวทั้งหมด</span>
             </button>
           </div>
+
+          <!-- 4 Karaoke Genre Packs (10 songs each = 40 verified karaoke hits) -->
+          <div class="subcard" style="padding:10px 12px; gap:8px;">
+            <div class="subcard-header">
+              <span style="font-size:0.82rem; font-weight:600; color:#67E8F9;">🎶 ชุดคาราโอเกะแยกแนวเพลง (กดเพื่อดึง 10 เพลงไว้หัวคิว)</span>
+            </div>
+            <div id="karaokePackBar" style="display:grid; grid-template-columns:repeat(2,1fr); gap:6px;">
+              <button type="button" class="btn btn-sm btn-cyan" data-pack="lukthung">🌾 ลูกทุ่ง (10 เพลง)</button>
+              <button type="button" class="btn btn-sm btn-cyan" data-pack="phueachiwit">🎸 เพื่อชีวิต (10 เพลง)</button>
+              <button type="button" class="btn btn-sm btn-cyan" data-pack="dance">💃 แดนซ์มันส์ๆ (10 เพลง)</button>
+              <button type="button" class="btn btn-sm btn-cyan" data-pack="teen">🎧 วัยรุ่น (10 เพลง)</button>
+            </div>
+          </div>
+
           <div id="queueList" class="queue-list"></div>
         </div>
 
@@ -1773,18 +1786,68 @@
         SEEDED_TOP10: 'karaoke_seeded_top10_lukthung_v1'
       };
 
-      const DEFAULT_TOP10_SONGS = [
-        { id: 'QOIrYnSLvwA', title: 'คำว่าฮักกัน มันเหี่ยถิ่มไส - มนต์แคน แก่นคูน (คาราโอเกะ)', channel: 'GMM Karaoke' },
-        { id: 'ScAeO2hCM-I', title: 'ดอกหญ้าในป่าปูน - ต่าย อรทัย (คาราโอเกะ)', channel: 'GMM Karaoke' },
-        { id: 'S3ljoxTzWkU', title: 'ไม่มีข้อแม้ตั้งแต่เริ่มต้น - ไผ่ พงศธร (คาราโอเกะ)', channel: 'GMM Karaoke' },
-        { id: 'gY1Pm111UWQ', title: 'ละครชีวิต - ไมค์ ภิรมย์พร (คาราโอเกะ)', channel: 'GMM Karaoke' },
-        { id: 'ReF0Hol-6_I', title: 'คู่คอง Ost.นาคี - ก้อง ห้วยไร่ (Official Karaoke)', channel: 'Ch3Thailand Music' },
-        { id: '8x6w1BjHAqY', title: 'ทะเลใจ - คาราบาว (Official Karaoke)', channel: 'Carabao Official' },
-        { id: 'bJHDx0N23Hg', title: 'ตลอดเวลา - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
-        { id: 'BiUnYD4e_DU', title: 'เสมอ - พงษ์สิทธิ์ คำภีร์ (คาราโอเกะ)', channel: 'NJ MUSIC' },
-        { id: 'ftHiO8bPF0s', title: 'คิดถึง - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
-        { id: 'Kkml5B87qoE', title: 'มือปืน - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' }
-      ];
+      const KARAOKE_PACKS = {
+        lukthung: {
+          label: '🌾 ลูกทุ่ง (10 เพลง)',
+          songs: [
+            { id: 'QOIrYnSLvwA', title: 'คำว่าฮักกัน มันเหี่ยถิ่มไส - มนต์แคน แก่นคูน (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'ScAeO2hCM-I', title: 'ดอกหญ้าในป่าปูน - ต่าย อรทัย (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'S3ljoxTzWkU', title: 'ไม่มีข้อแม้ตั้งแต่เริ่มต้น - ไผ่ พงศธร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'gY1Pm111UWQ', title: 'ละครชีวิต - ไมค์ ภิรมย์พร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'ReF0Hol-6_I', title: 'คู่คอง Ost.นาคี - ก้อง ห้วยไร่ (Official Karaoke)', channel: 'Ch3Thailand Music' },
+            { id: '_cXRMqui9K8', title: 'ปริญญาใจ - ศิริพร อำไพพงษ์ (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: '7_TvlCw5UjA', title: 'ยาใจคนจน - ไมค์ ภิรมย์พร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'B1_OhGrhrlI', title: 'บังเอิญมีหัวใจ - ไผ่ พงศธร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'yGK8OOq9msg', title: 'ขอสิทธิ์แค่ร้องไห้ - ต่าย อรทัย (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'h_wK3bQkIQU', title: 'หนีแม่มาแพ้รัก - ศิริพร อำไพพงษ์ (คาราโอเกะ)', channel: 'GMM Karaoke' }
+          ]
+        },
+        phueachiwit: {
+          label: '🎸 เพื่อชีวิต (10 เพลง)',
+          songs: [
+            { id: '8x6w1BjHAqY', title: 'ทะเลใจ - คาราบาว (Official Karaoke)', channel: 'Carabao Official' },
+            { id: 'emECkXqIqXg', title: 'วณิพก - คาราบาว (Official Karaoke)', channel: 'Carabao Official' },
+            { id: 'rsbTq015cR8', title: 'บัวลอย - คาราบาว (Official Karaoke)', channel: 'Carabao Official' },
+            { id: 'xh55gv-0Lsg', title: 'แสงจันทร์ - มาลีฮวนน่า (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+            { id: 'bJHDx0N23Hg', title: 'ตลอดเวลา - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+            { id: 'BiUnYD4e_DU', title: 'เสมอ - พงษ์สิทธิ์ คำภีร์ (คาราโอเกะ)', channel: 'NJ MUSIC' },
+            { id: 'ftHiO8bPF0s', title: 'คิดถึง - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+            { id: 'Kkml5B87qoE', title: 'มือปืน - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+            { id: 'jab5890tO20', title: 'สุดใจ - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+            { id: 'HkwKuZv3F6o', title: 'อยู่ตรงนี้ - พงษ์สิทธิ์ คำภีร์ (Folk คาราโอเกะ)', channel: 'POPNICE STUDIO' }
+          ]
+        },
+        dance: {
+          label: '💃 แดนซ์มันส์ๆ (10 เพลง)',
+          songs: [
+            { id: 'Qqf31osNksc', title: 'ขอใจเธอแลกเบอร์โทร - หญิงลี ศรีจุมพล (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: '_lhfM7YlYq4', title: 'เต่างอย - จินตหรา พูนลาภ (Official Karaoke)', channel: 'JINTARA OFFICIAL' },
+            { id: 'UmGbVgVFhJI', title: 'ผู้สาวขาเลาะ - ลำไย ไหทองคำ (คาราโอเกะ)', channel: 'Sonar Karaoke' },
+            { id: 'oFs6dbjZI9M', title: 'O.K. นะคะ - แคทรียา อิงลิช (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'GkfG-DThqjc', title: 'ผีเสื้อราตรี - แคทรียา อิงลิช (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: '-1XjBeXEY2A', title: 'จีนี่จ๋า - 2021 ราตรี (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'VtaZX_Yi0vM', title: 'พูดอีกที - คริสติน่า อากีล่าร์ (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'hcrAI2CdUFY', title: 'ประวัติศาสตร์ - คริสติน่า อากีล่าร์ (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'MNuBH7yb_4g', title: 'พลิกล็อค - คริสติน่า อากีล่าร์ (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'dRtWXQFPvhc', title: 'ไปด้วยกันนะ - คริสติน่า อากีล่าร์ (คาราโอเกะ)', channel: 'GMM Karaoke' }
+          ]
+        },
+        teen: {
+          label: '🎧 วัยรุ่น (10 เพลง)',
+          songs: [
+            { id: 'bK799F4DCAU', title: 'ทรงอย่างแบด (Bad Boy) - Paper Planes (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'xN5kw6O5Bmk', title: 'นะหน้าทอง - โจอี้ ภูวศิษฐ์ (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'FRLwtRz0MK4', title: 'แพ้ทาง - LABANOON (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: '9aCUDQ8SPcA', title: 'คุกเข่า - COCKTAIL (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: '0nsVKV0bm5s', title: 'อกหัก - bodyslam (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'kf48uepx-74', title: 'เรือเล็กควรออกจากฝั่ง - bodyslam (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'DmftZuj-8vI', title: 'ขอบฟ้า - bodyslam (คาราโอเกะ)', channel: 'GMM Karaoke' },
+            { id: 'Y8A8gRGh9SU', title: 'โต๊ะริม - นนท์ ธนนท์ (คาราโอเกะ)', channel: 'NONT TANONT Karaoke' },
+            { id: '3CGKeMY5Yuo', title: 'รักแรก (First Love) - นนท์ ธนนท์ (คาราโอเกะ)', channel: 'Karaoke' },
+            { id: '09B0_VKAscE', title: 'ซ่อนกลิ่น - PALMY (คาราโอเกะ)', channel: 'GMM Karaoke' }
+          ]
+        }
+      };
 
       const state = {
         stageMode: 'youtube', // 'youtube' | 'local'
@@ -3737,30 +3800,40 @@
       });
 
       // ==========================================
-      // Pre-load Top 10 Luk Thung & Phuea Chiwit
+      // 4 Karaoke Genre Packs (10 Songs Each)
       // ==========================================
-      function seedTop10ToQueue(force = false) {
-        if (!force && localStorage.getItem(STORAGE.SEEDED_TOP10)) return;
-        const top10Ids = new Set(DEFAULT_TOP10_SONGS.map((s) => s.id));
-        const remaining = state.queue.filter((item) => !top10Ids.has(item.id));
-        const top10Items = DEFAULT_TOP10_SONGS.map((song, i) => ({
+      function loadKaraokePack(packKey, showFeedback = true) {
+        const pack = KARAOKE_PACKS[packKey];
+        if (!pack) return;
+        const packIds = new Set(pack.songs.map((s) => s.id));
+        const remaining = state.queue.filter((item) => !packIds.has(item.id));
+        const packItems = pack.songs.map((song, i) => ({
           ...song,
           thumb: `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`,
-          uid: `top10_${i}_${Date.now()}`
+          uid: `${packKey}_${i}_${Date.now()}`
         }));
-        state.queue = [...top10Items, ...remaining];
+        state.queue = [...packItems, ...remaining];
         localStorage.setItem(STORAGE.SEEDED_TOP10, '1');
         saveJSON(STORAGE.QUEUE, state.queue);
         renderQueue();
-        if (force) {
+        if (showFeedback) {
           bumpQueueBadge();
-          showToast('ดึง 10 เพลงฮิตลูกทุ่ง-เพื่อชีวิต ไว้อันดับแรกของคิวแล้ว!', { type: 'success' });
+          showToast(`ดึงชุด ${pack.label} ไว้หัวคิวแล้ว!`, { type: 'success' });
         }
       }
 
-      const btnLoadTop10 = $('btnLoadTop10');
-      if (btnLoadTop10) {
-        btnLoadTop10.addEventListener('click', () => seedTop10ToQueue(true));
+      function seedTop10ToQueue(force = false) {
+        if (!force && localStorage.getItem(STORAGE.SEEDED_TOP10)) return;
+        loadKaraokePack('lukthung', force);
+      }
+
+      const karaokePackBar = $('karaokePackBar');
+      if (karaokePackBar) {
+        karaokePackBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-pack]');
+          if (!btn) return;
+          loadKaraokePack(btn.dataset.pack, true);
+        });
       }
 
       // ==========================================
