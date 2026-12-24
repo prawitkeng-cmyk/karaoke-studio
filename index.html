@@ -826,11 +826,39 @@
     .queue-item {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
       padding: 10px;
       border-radius: var(--radius-md);
       background: var(--bg-elevated);
       border: 1px solid var(--border);
+      transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
+    }
+
+    .queue-item.dragging {
+      border-color: var(--accent-rose);
+      background: #222940;
+      box-shadow: 0 12px 28px rgba(244, 63, 94, 0.28);
+      transform: scale(1.02);
+      z-index: 10;
+      position: relative;
+    }
+
+    .drag-handle {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 1.15rem;
+      line-height: 1;
+      padding: 8px 4px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .drag-handle:active {
+      cursor: grabbing;
+      color: var(--accent-rose);
     }
 
     .queue-index {
@@ -2185,7 +2213,8 @@
         els.queueList.innerHTML = state.queue.map((song, idx) => {
           const saved = isFavorite(song.id);
           return `
-          <div class="queue-item">
+          <div class="queue-item" data-qidx="${idx}">
+            <button type="button" class="drag-handle" title="กดค้างแล้วลากเพื่อย้ายลำดับคิว" aria-label="ลากเพื่อจัดลำดับ">⠿</button>
             <div class="queue-index">${idx + 1}</div>
             <img class="queue-thumb" src="${escapeHtml(song.thumb || `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`)}" alt="" loading="lazy" />
             <div class="queue-info">
@@ -2222,6 +2251,75 @@
           playYouTubeSong(song);
         }
       });
+
+      // Free Drag & Drop Queue Reordering (Touch + Mouse via Pointer Events)
+      (() => {
+        let draggingEl = null;
+        let activePointerId = null;
+        let moved = false;
+
+        function updateLiveIndices() {
+          Array.from(els.queueList.children).forEach((el, i) => {
+            const idxBadge = el.querySelector('.queue-index');
+            if (idxBadge) idxBadge.textContent = String(i + 1);
+          });
+        }
+
+        els.queueList.addEventListener('pointerdown', (e) => {
+          const handle = e.target.closest('.drag-handle');
+          if (!handle) return;
+          const item = handle.closest('.queue-item');
+          if (!item || state.queue.length < 2) return;
+          e.preventDefault();
+          draggingEl = item;
+          activePointerId = e.pointerId;
+          moved = false;
+          draggingEl.classList.add('dragging');
+          try { handle.setPointerCapture(e.pointerId); } catch {}
+        });
+
+        window.addEventListener('pointermove', (e) => {
+          if (!draggingEl || e.pointerId !== activePointerId) return;
+          const siblings = Array.from(els.queueList.children).filter((el) => el !== draggingEl);
+          for (const sib of siblings) {
+            const rect = sib.getBoundingClientRect();
+            const midY = rect.top + rect.height / 2;
+            if (e.clientY < midY) {
+              if (draggingEl.nextElementSibling !== sib) {
+                els.queueList.insertBefore(draggingEl, sib);
+                moved = true;
+                updateLiveIndices();
+              }
+              return;
+            }
+          }
+          if (els.queueList.lastElementChild !== draggingEl) {
+            els.queueList.appendChild(draggingEl);
+            moved = true;
+            updateLiveIndices();
+          }
+        });
+
+        function finishDrag(e) {
+          if (!draggingEl || (e && e.pointerId !== activePointerId)) return;
+          draggingEl.classList.remove('dragging');
+          if (moved) {
+            const newOrder = Array.from(els.queueList.children)
+              .map((el) => state.queue[Number(el.dataset.qidx)])
+              .filter(Boolean);
+            if (newOrder.length === state.queue.length) {
+              state.queue = newOrder;
+              persistQueue();
+            }
+          }
+          draggingEl = null;
+          activePointerId = null;
+          moved = false;
+        }
+
+        window.addEventListener('pointerup', finishDrag);
+        window.addEventListener('pointercancel', finishDrag);
+      })();
 
       // ==========================================
       // Favorites (เพลงร้องประจำ)
