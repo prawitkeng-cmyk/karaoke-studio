@@ -496,8 +496,8 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
       flex: 1;
     }
 
@@ -505,18 +505,25 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 4px;
       min-height: 42px;
-      padding: 6px 8px;
+      padding: 6px 4px;
       border-radius: var(--radius-sm);
       border: 1px solid transparent;
       background: transparent;
       color: var(--text-secondary);
       font-family: var(--font);
-      font-size: 0.84rem;
+      font-size: 0.78rem;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
       transition: background 150ms ease, color 150ms ease, transform 100ms ease;
+    }
+
+    .btn-fav.saved {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #FCD34D;
     }
 
     .tab-btn:active {
@@ -1138,6 +1145,7 @@
           </div>
         </div>
         <div class="stage-actions">
+          <button class="btn btn-icon btn-sm btn-fav" id="btnFavNowPlaying" type="button" title="บันทึกเพลงนี้ไว้ในเพลงร้องประจำ" aria-label="บันทึกเพลงร้องประจำ">☆</button>
           <button class="btn btn-sm" id="btnNextStage" type="button" title="เล่นเพลงถัดไปในคิว">⏭ ถัดไป</button>
           <button class="btn btn-sm btn-cyan" id="btnToggleDrawer" type="button" aria-expanded="true">▼ พับแผงควบคุม</button>
         </div>
@@ -1149,10 +1157,13 @@
       <div class="drawer-header">
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tab="search" type="button" role="tab" aria-selected="true">
-            🔍 ค้นหาเพลง
+            🔍 ค้นหา
           </button>
           <button class="tab-btn" data-tab="queue" type="button" role="tab" aria-selected="false">
-            📋 คิวเพลง <span class="badge" id="queueBadge">0</span>
+            📋 คิว <span class="badge" id="queueBadge">0</span>
+          </button>
+          <button class="tab-btn" data-tab="favorites" type="button" role="tab" aria-selected="false">
+            ⭐ ประจำ <span class="badge" id="favBadge" style="background:var(--accent-amber); color:#111;">0</span>
           </button>
           <button class="tab-btn" data-tab="mixer" type="button" role="tab" aria-selected="false">
             🎚️ มิกเซอร์ <span class="mic-dot-badge" id="micTabDot" title="สถานะไมค์"></span>
@@ -1282,7 +1293,18 @@
           <div id="queueList" class="queue-list"></div>
         </div>
 
-        <!-- TAB 3: MIXER / MIC -->
+        <!-- TAB 3: FAVORITES (เพลงร้องประจำ) -->
+        <div class="tab-panel" id="panel-favorites" role="tabpanel">
+          <div class="queue-toolbar">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btnFavAddAllQueue">➕ เพิ่มเพลงประจำทั้งหมดเข้าคิว</button>
+            </div>
+            <span class="hint-text" id="favCountHint">บันทึกไว้ในเครื่องอัตโนมัติ</span>
+          </div>
+          <div id="favoritesList" class="queue-list"></div>
+        </div>
+
+        <!-- TAB 4: MIXER / MIC -->
         <div class="tab-panel" id="panel-mixer" role="tabpanel">
           <div class="mixer-grid">
             <!-- MODE A: MICROPHONE FOR YOUTUBE -->
@@ -1455,6 +1477,7 @@
         API_KEY: 'karaoke_yt_api_key_v1',
         AUTO_KARAOKE: 'karaoke_auto_suffix_v1',
         QUEUE: 'karaoke_queue_v1',
+        FAVORITES: 'karaoke_favorites_v1',
         NOW_PLAYING: 'karaoke_now_playing_v1',
         SEEDED_TOP10: 'karaoke_seeded_top10_lukthung_v1'
       };
@@ -1478,6 +1501,7 @@
         autoKaraoke: loadJSON(STORAGE.AUTO_KARAOKE, true),
         apiKey: localStorage.getItem(STORAGE.API_KEY) || '',
         queue: loadJSON(STORAGE.QUEUE, []),
+        favorites: loadJSON(STORAGE.FAVORITES, []),
         nowPlaying: loadJSON(STORAGE.NOW_PLAYING, null),
         ytApiReady: false,
         ytPlayer: null,
@@ -1508,10 +1532,14 @@
         playingDot: $('playingDot'),
         nowPlayingLabel: $('nowPlayingLabel'),
         nowPlayingTitle: $('nowPlayingTitle'),
+        btnFavNowPlaying: $('btnFavNowPlaying'),
         btnNextStage: $('btnNextStage'),
         btnToggleDrawer: $('btnToggleDrawer'),
         controlDrawer: $('controlDrawer'),
         queueBadge: $('queueBadge'),
+        favBadge: $('favBadge'),
+        btnFavAddAllQueue: $('btnFavAddAllQueue'),
+        favoritesList: $('favoritesList'),
         micTabDot: $('micTabDot'),
 
         // Search
@@ -1763,6 +1791,7 @@
             : 'โหมดไฟล์เสียงในเครื่อง';
           els.nowPlayingTitle.textContent = hasFile ? localAudio.fileName : 'ยังไม่ได้เลือกไฟล์เสียง';
           els.playingDot.classList.toggle('playing', hasFile && !els.localAudioEl.paused);
+          syncNowPlayingFavBtn();
           return;
         }
 
@@ -1774,6 +1803,7 @@
           els.nowPlayingTitle.textContent = 'ยังไม่มีเพลงที่กำลังเล่น';
           els.playingDot.classList.remove('playing');
         }
+        syncNowPlayingFavBtn();
       }
 
       // ==========================================
@@ -1944,11 +1974,13 @@
       function renderQueue() {
         els.queueBadge.textContent = state.queue.length;
         if (state.queue.length === 0) {
-          els.queueList.innerHTML = `<div class="empty-state">🎵 ยังไม่มีเพลงในคิว<br><span style="font-size:0.78rem; color:var(--text-muted);">ไปที่แท็บ "ค้นหาเพลง" เพื่อเพิ่มเพลงเข้าคิวได้เลย</span></div>`;
+          els.queueList.innerHTML = `<div class="empty-state">🎵 ยังไม่มีเพลงในคิว<br><span style="font-size:0.78rem; color:var(--text-muted);">ไปที่แท็บ "ค้นหา" หรือ "ประจำ" เพื่อเพิ่มเพลงเข้าคิวได้เลย</span></div>`;
           return;
         }
 
-        els.queueList.innerHTML = state.queue.map((song, idx) => `
+        els.queueList.innerHTML = state.queue.map((song, idx) => {
+          const saved = isFavorite(song.id);
+          return `
           <div class="queue-item">
             <div class="queue-index">${idx + 1}</div>
             <img class="queue-thumb" src="${escapeHtml(song.thumb || `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`)}" alt="" loading="lazy" />
@@ -1957,13 +1989,15 @@
               <div class="queue-sub">${escapeHtml(song.channel || 'YouTube')}</div>
             </div>
             <div class="queue-controls">
+              <button type="button" class="btn btn-icon btn-sm btn-fav ${saved ? 'saved' : ''}" data-action="fav" data-idx="${idx}" title="${saved ? 'นำออกจากเพลงร้องประจำ' : 'บันทึกเป็นเพลงร้องประจำ'}">${saved ? '⭐' : '☆'}</button>
               <button type="button" class="btn btn-icon btn-sm" data-action="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''} title="เลื่อนขึ้น">▲</button>
               <button type="button" class="btn btn-icon btn-sm" data-action="down" data-idx="${idx}" ${idx === state.queue.length - 1 ? 'disabled' : ''} title="เลื่อนลง">▼</button>
               <button type="button" class="btn btn-icon btn-sm btn-primary" data-action="play" data-idx="${idx}" title="เล่นเพลงนี้เลย">▶</button>
               <button type="button" class="btn btn-icon btn-sm btn-danger" data-action="remove" data-idx="${idx}" title="ลบออกจากคิว">✕</button>
             </div>
           </div>
-        `).join('');
+        `;
+        }).join('');
       }
 
       els.queueList.addEventListener('click', (e) => {
@@ -1974,12 +2008,137 @@
         if (action === 'up') moveQueueItem(idx, -1);
         else if (action === 'down') moveQueueItem(idx, 1);
         else if (action === 'remove') removeQueueItem(idx);
-        else if (action === 'play') {
+        else if (action === 'fav') {
+          const song = state.queue[idx];
+          if (song) toggleFavorite(song);
+        } else if (action === 'play') {
           const [song] = state.queue.splice(idx, 1);
           persistQueue();
           bumpQueueBadge();
           playYouTubeSong(song);
         }
+      });
+
+      // ==========================================
+      // Favorites (เพลงร้องประจำ)
+      // ==========================================
+      function isFavorite(videoId) {
+        return Boolean(videoId && state.favorites.some((f) => f.id === videoId));
+      }
+
+      function bumpFavBadge() {
+        els.favBadge.textContent = state.favorites.length;
+        els.favBadge.classList.remove('bump');
+        void els.favBadge.offsetWidth;
+        els.favBadge.classList.add('bump');
+      }
+
+      function syncNowPlayingFavBtn() {
+        const hasYT = state.stageMode === 'youtube' && Boolean(state.nowPlaying?.id);
+        els.btnFavNowPlaying.disabled = !hasYT;
+        const saved = hasYT && isFavorite(state.nowPlaying.id);
+        els.btnFavNowPlaying.classList.toggle('saved', saved);
+        els.btnFavNowPlaying.textContent = saved ? '⭐' : '☆';
+        els.btnFavNowPlaying.title = saved ? 'นำออกจากเพลงร้องประจำ' : 'บันทึกเพลงนี้ไว้ในเพลงร้องประจำ';
+      }
+
+      function toggleFavorite(song) {
+        if (!song || !song.id) return;
+        const idx = state.favorites.findIndex((f) => f.id === song.id);
+        if (idx >= 0) {
+          const [removed] = state.favorites.splice(idx, 1);
+          saveJSON(STORAGE.FAVORITES, state.favorites);
+          renderFavorites();
+          renderQueue();
+          if (lastSearchItems.length) renderSearchResults(lastSearchItems);
+          syncNowPlayingFavBtn();
+          bumpFavBadge();
+          showToast(`นำ "${removed.title}" ออกจากเพลงร้องประจำแล้ว`, {
+            type: 'info',
+            undoCallback: () => {
+              state.favorites.splice(Math.min(idx, state.favorites.length), 0, removed);
+              saveJSON(STORAGE.FAVORITES, state.favorites);
+              renderFavorites();
+              renderQueue();
+              if (lastSearchItems.length) renderSearchResults(lastSearchItems);
+              syncNowPlayingFavBtn();
+              bumpFavBadge();
+            }
+          });
+        } else {
+          state.favorites.unshift({
+            id: song.id,
+            title: song.title,
+            channel: song.channel || 'YouTube',
+            thumb: song.thumb || `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`
+          });
+          saveJSON(STORAGE.FAVORITES, state.favorites);
+          renderFavorites();
+          renderQueue();
+          if (lastSearchItems.length) renderSearchResults(lastSearchItems);
+          syncNowPlayingFavBtn();
+          bumpFavBadge();
+          showToast(`⭐ บันทึก "${song.title}" ไว้ในเพลงร้องประจำแล้ว!`, { type: 'success' });
+        }
+      }
+
+      function renderFavorites() {
+        els.favBadge.textContent = state.favorites.length;
+        if (state.favorites.length === 0) {
+          els.favoritesList.innerHTML = `<div class="empty-state">⭐ ยังไม่มีเพลงร้องประจำ<br><span style="font-size:0.78rem; color:var(--text-muted);">กดปุ่ม ☆ ที่แถบเพลงที่กำลังเล่น, ในคิวเพลง, หรือผลการค้นหา เพื่อเก็บเพลงโปรดไว้ร้องซ้ำได้เลย</span></div>`;
+          return;
+        }
+        els.favoritesList.innerHTML = state.favorites.map((song, idx) => `
+          <div class="queue-item">
+            <div class="queue-index" style="color:#FCD34D;">⭐</div>
+            <img class="queue-thumb" src="${escapeHtml(song.thumb || `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`)}" alt="" loading="lazy" />
+            <div class="queue-info">
+              <div class="queue-title">${escapeHtml(song.title)}</div>
+              <div class="queue-sub">${escapeHtml(song.channel || 'YouTube')}</div>
+            </div>
+            <div class="queue-controls">
+              <button type="button" class="btn btn-icon btn-sm btn-cyan" data-fav-action="queue" data-idx="${idx}" title="เพิ่มเข้าคิว">➕</button>
+              <button type="button" class="btn btn-icon btn-sm btn-primary" data-fav-action="play" data-idx="${idx}" title="เล่นทันที">▶</button>
+              <button type="button" class="btn btn-icon btn-sm btn-danger" data-fav-action="remove" data-idx="${idx}" title="ลบออกจากเพลงประจำ">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      els.btnFavNowPlaying.addEventListener('click', () => {
+        if (state.stageMode === 'youtube' && state.nowPlaying) {
+          toggleFavorite(state.nowPlaying);
+        }
+      });
+
+      els.btnFavAddAllQueue.addEventListener('click', () => {
+        if (state.favorites.length === 0) {
+          showToast('ยังไม่มีเพลงในรายการเพลงร้องประจำ', { type: 'info' });
+          return;
+        }
+        const existingIds = new Set(state.queue.map((q) => q.id));
+        const toAdd = state.favorites
+          .filter((f) => !existingIds.has(f.id))
+          .map((song, i) => ({ ...song, uid: `fav_${i}_${Date.now()}` }));
+        if (toAdd.length === 0) {
+          showToast('เพลงร้องประจำทั้งหมดอยู่ในคิวแล้ว', { type: 'info' });
+          return;
+        }
+        state.queue.push(...toAdd);
+        persistQueue();
+        bumpQueueBadge();
+        showToast(`เพิ่มเพลงร้องประจำ ${toAdd.length} เพลงเข้าคิวแล้ว!`, { type: 'success' });
+      });
+
+      els.favoritesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-fav-action]');
+        if (!btn) return;
+        const song = state.favorites[Number(btn.dataset.idx)];
+        if (!song) return;
+        const action = btn.dataset.favAction;
+        if (action === 'queue') addToQueue(song, false);
+        else if (action === 'play') addToQueue(song, true);
+        else if (action === 'remove') toggleFavorite(song);
       });
 
       els.btnNextStage.addEventListener('click', () => playNextInQueue(false));
@@ -2284,19 +2443,23 @@
       let lastSearchItems = [];
       function renderSearchResults(items) {
         lastSearchItems = items;
-        els.searchResults.innerHTML = items.map((song, idx) => `
+        els.searchResults.innerHTML = items.map((song, idx) => {
+          const saved = isFavorite(song.id);
+          return `
           <article class="song-card">
             <img class="song-thumb" src="${escapeHtml(song.thumb)}" alt="" loading="lazy" />
             <div class="song-meta">
               <div class="song-title">${escapeHtml(song.title)}</div>
               <div class="song-channel">${escapeHtml(song.channel)}</div>
               <div class="song-actions">
-                <button type="button" class="btn btn-sm btn-cyan" data-res-action="queue" data-idx="${idx}">➕ เพิ่มเข้าคิว</button>
-                <button type="button" class="btn btn-sm btn-primary" data-res-action="play" data-idx="${idx}">▶ เล่นทันที</button>
+                <button type="button" class="btn btn-sm btn-cyan" data-res-action="queue" data-idx="${idx}">➕ เข้าคิว</button>
+                <button type="button" class="btn btn-sm btn-primary" data-res-action="play" data-idx="${idx}">▶ เล่น</button>
+                <button type="button" class="btn btn-icon btn-sm btn-fav ${saved ? 'saved' : ''}" data-res-action="fav" data-idx="${idx}" title="${saved ? 'นำออกจากเพลงร้องประจำ' : 'บันทึกเป็นเพลงร้องประจำ'}">${saved ? '⭐' : '☆'}</button>
               </div>
             </div>
           </article>
-        `).join('');
+        `;
+        }).join('');
       }
 
       els.searchResults.addEventListener('click', (e) => {
@@ -2304,7 +2467,11 @@
         if (!btn) return;
         const song = lastSearchItems[Number(btn.dataset.idx)];
         if (!song) return;
-        addToQueue(song, btn.dataset.resAction === 'play');
+        if (btn.dataset.resAction === 'fav') {
+          toggleFavorite(song);
+        } else {
+          addToQueue(song, btn.dataset.resAction === 'play');
+        }
       });
 
       // Fallback Direct URL / Video ID + 1-Tap Clipboard Paste
@@ -3005,6 +3172,7 @@
       syncApiKeyUI();
       seedTop10ToQueue(false);
       renderQueue();
+      renderFavorites();
       updateNowPlayingBar();
       updateMicUI();
       drawVisualizer();
