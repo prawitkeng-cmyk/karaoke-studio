@@ -2573,11 +2573,21 @@
         }
       }
 
-      els.toggleAutoKaraoke.setAttribute('aria-checked', String(state.autoKaraoke));
-      els.toggleAutoKaraoke.addEventListener('click', () => {
-        state.autoKaraoke = !state.autoKaraoke;
-        els.toggleAutoKaraoke.setAttribute('aria-checked', String(state.autoKaraoke));
-        saveJSON(STORAGE.AUTO_KARAOKE, state.autoKaraoke);
+      function syncSearchModeUI() {
+        els.searchModeBar.querySelectorAll('button[data-search-mode]').forEach((btn) => {
+          const active = btn.dataset.searchMode === state.searchMode;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
+      }
+
+      syncSearchModeUI();
+      els.searchModeBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-search-mode]');
+        if (!btn) return;
+        state.searchMode = btn.dataset.searchMode;
+        localStorage.setItem(STORAGE.SEARCH_MODE, state.searchMode);
+        syncSearchModeUI();
       });
 
       els.btnToggleApiPanel.addEventListener('click', () => {
