@@ -1062,6 +1062,128 @@
       50% { box-shadow: 0 0 0 8px rgba(244, 63, 94, 0); }
     }
 
+    /* Karaoke Score Modal */
+    .score-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(5, 7, 14, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: toastIn 220ms ease-out;
+    }
+
+    .score-modal {
+      width: min(440px, 100%);
+      background: linear-gradient(165deg, #171D30 0%, #0E121E 100%);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      border-radius: 22px;
+      padding: 22px 20px 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(244, 63, 94, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .score-song-name {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-hero {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 0;
+    }
+
+    .score-number-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .score-number {
+      font-size: 3.4rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(135deg, #FDE047, #F43F5E 65%, #06B6D4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .score-max {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .score-grade {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: rgba(244, 63, 94, 0.18);
+      border: 2px solid var(--accent-rose);
+      color: #FDE047;
+    }
+
+    .score-praise {
+      margin: 0;
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: #F8FAFC;
+    }
+
+    .score-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    .score-metric {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .score-metric-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+    }
+
+    .score-bar-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #0A0D16;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 600ms cubic-bezier(0.2, 0, 0, 1);
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -1326,11 +1448,11 @@
                 <button type="button" class="btn" id="btnMicMute" disabled>🔇 ปิดเสียง (Mute)</button>
               </div>
 
-              <!-- Live Mic Level Meter -->
+              <!-- Live Mic Level Meter & Pitch -->
               <div class="slider-row">
                 <div class="slider-label">
-                  <span>ระดับเสียงไมค์ (Input Meter)</span>
-                  <span class="slider-value" id="micMeterPct">0%</span>
+                  <span>ระดับเสียง &amp; คีย์ไมค์</span>
+                  <span class="slider-value"><span id="micLiveNote" style="color:#FDE047; margin-right:8px;">—</span><span id="micMeterPct">0%</span></span>
                 </div>
                 <div class="meter-bar"><div class="meter-fill" id="micMeterFill"></div></div>
               </div>
@@ -1462,6 +1584,63 @@
 
   <!-- Hidden HTML5 Audio Element for Mode B -->
   <audio id="localAudioEl" crossorigin="anonymous" preload="metadata"></audio>
+
+  <!-- Karaoke Score Modal (เต็ม 100 ประเมินตามเสียงและคีย์) -->
+  <div id="scoreOverlay" class="score-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreModalTitle">
+    <div class="score-modal">
+      <div>
+        <div style="font-size:0.78rem; color:var(--accent-cyan); font-weight:600; letter-spacing:0.04em;">🏆 สรุปคะแนนคาราโอเกะ</div>
+        <h2 id="scoreModalTitle" style="margin:2px 0 0; font-size:1.15rem;">จบเพลงแล้ว!</h2>
+        <div id="scoreSongName" class="score-song-name"></div>
+      </div>
+
+      <div class="score-hero">
+        <div class="score-number-wrap">
+          <span id="scoreTotalVal" class="score-number">0</span>
+          <span class="score-max">/ 100</span>
+        </div>
+        <div id="scoreGradeBadge" class="score-grade">—</div>
+      </div>
+
+      <p id="scorePraiseText" class="score-praise"></p>
+
+      <div id="scoreNoMicNotice" class="alert-box alert-warn hidden" style="text-align:left;">
+        <span>🎙️</span>
+        <span>ยังไม่ได้เปิดไมโครโฟนระหว่างร้องเพลง — กดเปิดไมค์ในแท็บ <strong>มิกเซอร์</strong> เพื่อวัดคะแนนเสียงและคีย์จริงในเพลงถัดไปครับ</span>
+      </div>
+
+      <div id="scoreBreakdownBox" class="score-breakdown">
+        <div class="score-metric">
+          <div class="score-metric-row">
+            <span>🎵 ความแม่นยำคีย์ / โน้ต (Key &amp; Pitch)</span>
+            <strong id="scoreKeyVal" style="color:#67E8F9; font-variant-numeric:tabular-nums;">0 / 40</strong>
+          </div>
+          <div class="score-bar-track"><div id="scoreKeyBar" class="score-bar-fill" style="background:linear-gradient(90deg,#06B6D4,#38BDF8);"></div></div>
+        </div>
+        <div class="score-metric">
+          <div class="score-metric-row">
+            <span>🎤 พลังเสียงและความสม่ำเสมอ (Voice)</span>
+            <strong id="scoreVoiceVal" style="color:#FDA4AF; font-variant-numeric:tabular-nums;">0 / 35</strong>
+          </div>
+          <div class="score-bar-track"><div id="scoreVoiceBar" class="score-bar-fill" style="background:linear-gradient(90deg,#F43F5E,#FB7185);"></div></div>
+        </div>
+        <div class="score-metric">
+          <div class="score-metric-row">
+            <span>⏱️ ความต่อเนื่องในการร้อง (Flow)</span>
+            <strong id="scoreFlowVal" style="color:#FDE047; font-variant-numeric:tabular-nums;">0 / 25</strong>
+          </div>
+          <div class="score-bar-track"><div id="scoreFlowBar" class="score-bar-fill" style="background:linear-gradient(90deg,#F59E0B,#FDE047);"></div></div>
+        </div>
+      </div>
+
+      <div id="scoreCountdownText" class="hint-text"></div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnScoreNext" style="flex:1;">⏭ เล่นเพลงถัดไป</button>
+        <button type="button" class="btn" id="btnScoreClose" style="flex:1;">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Container -->
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
@@ -1868,11 +2047,13 @@
                 els.ytPlaceholder.classList.add('hidden');
                 els.playingDot.classList.add('playing');
                 updateNowPlayingBar();
+                vocalScorer.start(state.nowPlaying?.id || 'yt', state.nowPlaying?.title || 'เพลง YouTube');
               } else if (event.data === YT.PlayerState.PAUSED) {
                 els.playingDot.classList.remove('playing');
+                vocalScorer.pause();
               } else if (event.data === YT.PlayerState.ENDED) {
                 els.playingDot.classList.remove('playing');
-                playNextInQueue(true);
+                showKaraokeScoreModal(state.nowPlaying?.title || 'เพลง YouTube', true);
               }
             },
             onError: (event) => {
@@ -2589,25 +2770,79 @@
         meterRaf: null
       };
 
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+      function detectPitchHz(buf, sampleRate) {
+        // Autocorrelation pitch estimation for human singing voice (75 Hz – 900 Hz)
+        const size = buf.length;
+        const minLag = Math.floor(sampleRate / 900);
+        const maxLag = Math.min(Math.floor(sampleRate / 75), Math.floor(size / 2));
+        let bestLag = -1;
+        let bestCorr = 0;
+
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          let corr = 0;
+          let normA = 0;
+          let normB = 0;
+          for (let i = 0; i < size - lag; i += 2) {
+            const a = buf[i];
+            const b = buf[i + lag];
+            corr += a * b;
+            normA += a * a;
+            normB += b * b;
+          }
+          const denom = Math.sqrt(normA * normB);
+          const normCorr = denom > 1e-6 ? corr / denom : 0;
+          if (normCorr > bestCorr) {
+            bestCorr = normCorr;
+            bestLag = lag;
+          }
+        }
+        return bestCorr >= 0.72 && bestLag > 0 ? sampleRate / bestLag : null;
+      }
+
+      function hzToNoteName(hz) {
+        const midi = Math.round(69 + 12 * Math.log2(hz / 440));
+        const name = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const octave = Math.floor(midi / 12) - 1;
+        return `${name}${octave}`;
+      }
+
       function startMicMeter() {
         if (!mic.analyser) return;
-        const data = new Uint8Array(mic.analyser.fftSize);
+        const floatBuf = new Float32Array(mic.analyser.fftSize);
+        const micLiveNoteEl = $('micLiveNote');
+        let frameCount = 0;
+
         const loop = () => {
           if (!mic.active) {
             els.micMeterFill.style.width = '0%';
             els.micMeterPct.textContent = '0%';
+            if (micLiveNoteEl) micLiveNoteEl.textContent = '—';
             return;
           }
-          mic.analyser.getByteTimeDomainData(data);
+          mic.analyser.getFloatTimeDomainData(floatBuf);
           let sum = 0;
-          for (let i = 0; i < data.length; i++) {
-            const v = (data[i] - 128) / 128;
-            sum += v * v;
+          for (let i = 0; i < floatBuf.length; i++) {
+            sum += floatBuf[i] * floatBuf[i];
           }
-          const rms = Math.sqrt(sum / data.length);
+          const rms = Math.sqrt(sum / floatBuf.length);
           const pct = mic.muted ? 0 : Math.min(100, Math.round(rms * 280));
           els.micMeterFill.style.width = `${pct}%`;
           els.micMeterPct.textContent = `${pct}%`;
+
+          // Run pitch detection every 3rd frame (~20 Hz) to keep CPU light on mobile
+          frameCount++;
+          if (!mic.muted && frameCount % 3 === 0) {
+            const hz = rms > 0.018 ? detectPitchHz(floatBuf, audioCtx.sampleRate) : null;
+            if (micLiveNoteEl) {
+              micLiveNoteEl.textContent = hz ? `🎵 ${hzToNoteName(hz)}` : '—';
+            }
+            vocalScorer.sample(rms, hz);
+          } else if (mic.muted && micLiveNoteEl) {
+            micLiveNoteEl.textContent = '—';
+          }
+
           mic.meterRaf = requestAnimationFrame(loop);
         };
         mic.meterRaf = requestAnimationFrame(loop);
@@ -2681,7 +2916,7 @@
           mic.masterMute.gain.value = 1.0;
 
           mic.analyser = ctx.createAnalyser();
-          mic.analyser.fftSize = 256;
+          mic.analyser.fftSize = 2048;
 
           // Wire graph: source -> inputGain -> eqLow -> eqMid -> eqHigh -> analyser -> [dry + delay loop] -> masterMute -> destination
           mic.source.connect(mic.inputGain);
@@ -3036,6 +3271,7 @@
         els.localStatusBadge.textContent = '▶ กำลังเล่นไฟล์เสียง';
         updateNowPlayingBar();
         drawVisualizer();
+        vocalScorer.start(`local_${localAudio.fileName}`, localAudio.fileName || 'ไฟล์เสียงในเครื่อง');
       });
 
       els.localAudioEl.addEventListener('pause', () => {
@@ -3044,6 +3280,11 @@
         if (localAudio.vizRaf) cancelAnimationFrame(localAudio.vizRaf);
         drawVisualizer();
         updateNowPlayingBar();
+        vocalScorer.pause();
+      });
+
+      els.localAudioEl.addEventListener('ended', () => {
+        showKaraokeScoreModal(localAudio.fileName || 'ไฟล์เสียงในเครื่อง', false);
       });
 
       els.localAudioEl.addEventListener('error', () => {
@@ -3165,6 +3406,197 @@
       if (btnLoadTop10) {
         btnLoadTop10.addEventListener('click', () => seedTop10ToQueue(true));
       }
+
+      // ==========================================
+      // Real-time Vocal & Pitch Scorer (เต็ม 100)
+      // ==========================================
+      const vocalScorer = {
+        trackId: null,
+        tracking: false,
+        totalSamples: 0,
+        singingSamples: 0,
+        pitchedSamples: 0,
+        centErrorSum: 0,
+        smoothPitchFrames: 0,
+        lastMidi: null,
+        rmsSum: 0,
+        clipSamples: 0,
+
+        reset(trackId) {
+          this.trackId = trackId;
+          this.totalSamples = 0;
+          this.singingSamples = 0;
+          this.pitchedSamples = 0;
+          this.centErrorSum = 0;
+          this.smoothPitchFrames = 0;
+          this.lastMidi = null;
+          this.rmsSum = 0;
+          this.clipSamples = 0;
+        },
+
+        start(trackId) {
+          if (this.trackId !== trackId) {
+            this.reset(trackId);
+          }
+          this.tracking = true;
+        },
+
+        pause() {
+          this.tracking = false;
+        },
+
+        sample(rms, hz) {
+          if (!this.tracking) return;
+          this.totalSamples++;
+          if (rms > 0.018) {
+            this.singingSamples++;
+            this.rmsSum += rms;
+            if (rms > 0.85) this.clipSamples++;
+          }
+          if (hz) {
+            const midi = 69 + 12 * Math.log2(hz / 440);
+            const centErr = Math.abs(midi - Math.round(midi)) * 100;
+            this.pitchedSamples++;
+            this.centErrorSum += centErr;
+            if (this.lastMidi !== null && Math.abs(midi - this.lastMidi) <= 2.5) {
+              this.smoothPitchFrames++;
+            }
+            this.lastMidi = midi;
+          }
+        },
+
+        evaluate() {
+          this.tracking = false;
+          if (this.singingSamples < 10) {
+            return { hasMicData: false, total: 0, keyScore: 0, voiceScore: 0, flowScore: 0, grade: '—' };
+          }
+          // 1) Key / Pitch accuracy (max 40)
+          const avgCentErr = this.pitchedSamples > 0 ? this.centErrorSum / this.pitchedSamples : 32;
+          const centAcc = Math.max(0, Math.min(1, 1 - avgCentErr / 48));
+          const pitchStability = this.pitchedSamples > 5 ? Math.min(1, this.smoothPitchFrames / this.pitchedSamples) : 0.65;
+          const keyScore = Math.max(14, Math.min(40, Math.round(40 * (0.68 * centAcc + 0.32 * pitchStability))));
+
+          // 2) Voice energy & consistency (max 35)
+          const avgRms = this.rmsSum / this.singingSamples;
+          const levelFactor = avgRms < 0.05 ? avgRms / 0.05 : (avgRms > 0.55 ? Math.max(0.65, 1 - (avgRms - 0.55)) : 1.0);
+          const clipPenalty = Math.min(0.25, (this.clipSamples / this.singingSamples) * 0.5);
+          const voiceScore = Math.max(12, Math.min(35, Math.round(35 * Math.max(0.35, levelFactor - clipPenalty))));
+
+          // 3) Flow & vocal presence across song (max 25)
+          const presence = this.singingSamples / Math.max(1, this.totalSamples);
+          const flowQuality = Math.min(1, presence / 0.42);
+          const flowScore = Math.max(8, Math.min(25, Math.round(25 * flowQuality)));
+
+          const total = Math.min(100, keyScore + voiceScore + flowScore);
+          const grade = total >= 90 ? 'S' : total >= 80 ? 'A' : total >= 70 ? 'B' : total >= 60 ? 'C' : 'D';
+          return { hasMicData: true, total, keyScore, voiceScore, flowScore, grade };
+        }
+      };
+
+      let scoreCountdownTimer = null;
+
+      function closeScoreModal() {
+        if (scoreCountdownTimer) {
+          clearInterval(scoreCountdownTimer);
+          scoreCountdownTimer = null;
+        }
+        $('scoreOverlay').classList.add('hidden');
+      }
+
+      function animateScoreNumber(el, target) {
+        const start = performance.now();
+        const dur = 750;
+        const tick = (now) => {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          el.textContent = String(Math.round(target * eased));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      }
+
+      function showKaraokeScoreModal(songTitle, autoAdvanceQueue) {
+        const result = vocalScorer.evaluate();
+        vocalScorer.reset(null);
+
+        const overlay = $('scoreOverlay');
+        const songNameEl = $('scoreSongName');
+        const totalEl = $('scoreTotalVal');
+        const gradeEl = $('scoreGradeBadge');
+        const praiseEl = $('scorePraiseText');
+        const noMicEl = $('scoreNoMicNotice');
+        const breakdownEl = $('scoreBreakdownBox');
+        const countdownEl = $('scoreCountdownText');
+        const btnNext = $('btnScoreNext');
+
+        songNameEl.textContent = songTitle || '';
+
+        if (!result.hasMicData) {
+          totalEl.textContent = '—';
+          gradeEl.textContent = '🎤';
+          praiseEl.textContent = 'จบเพลงแล้ว! รอบนี้ยังไม่มีเสียงจากไมโครโฟน';
+          noMicEl.classList.remove('hidden');
+          breakdownEl.classList.add('hidden');
+        } else {
+          noMicEl.classList.add('hidden');
+          breakdownEl.classList.remove('hidden');
+          animateScoreNumber(totalEl, result.total);
+          gradeEl.textContent = result.grade;
+
+          const praiseMap = {
+            S: '🌟 ระดับแชมป์ไมค์ทองคำ! คีย์เป๊ะ เสียงพุ่ง อินเนอร์มาเต็ม!',
+            A: '🔥 ร้องเพราะมาก! คุมคีย์และพลังเสียงได้ยอดเยี่ยมเลยครับ',
+            B: '👏 เสียงดีมีเสน่ห์! ร้องลื่นไหล น่าฟังมากครับ',
+            C: '🎶 ผ่านฉลุย! ลองขยับไมค์ใกล้ขึ้นอีกนิด คะแนนพุ่งแน่นอน',
+            D: '💪 สนุกมากครับ! วอร์มเสียงอีกเพลงรับรองคะแนนทะลุ!'
+          };
+          praiseEl.textContent = praiseMap[result.grade] || praiseMap.B;
+
+          $('scoreKeyVal').textContent = `${result.keyScore} / 40`;
+          $('scoreVoiceVal').textContent = `${result.voiceScore} / 35`;
+          $('scoreFlowVal').textContent = `${result.flowScore} / 25`;
+
+          // Reset & animate bars
+          $('scoreKeyBar').style.width = '0%';
+          $('scoreVoiceBar').style.width = '0%';
+          $('scoreFlowBar').style.width = '0%';
+          requestAnimationFrame(() => {
+            $('scoreKeyBar').style.width = `${Math.round((result.keyScore / 40) * 100)}%`;
+            $('scoreVoiceBar').style.width = `${Math.round((result.voiceScore / 35) * 100)}%`;
+            $('scoreFlowBar').style.width = `${Math.round((result.flowScore / 25) * 100)}%`;
+          });
+        }
+
+        const hasNext = autoAdvanceQueue && state.queue.length > 0;
+        btnNext.classList.toggle('hidden', !hasNext);
+        overlay.classList.remove('hidden');
+
+        if (scoreCountdownTimer) clearInterval(scoreCountdownTimer);
+        if (hasNext) {
+          let sec = 6;
+          countdownEl.textContent = `กำลังเล่นเพลงถัดไปอัตโนมัติใน ${sec} วินาที...`;
+          scoreCountdownTimer = setInterval(() => {
+            sec--;
+            if (sec <= 0) {
+              closeScoreModal();
+              playNextInQueue(true);
+            } else {
+              countdownEl.textContent = `กำลังเล่นเพลงถัดไปอัตโนมัติใน ${sec} วินาที...`;
+            }
+          }, 1000);
+        } else {
+          countdownEl.textContent = '';
+        }
+      }
+
+      $('btnScoreNext').addEventListener('click', () => {
+        closeScoreModal();
+        playNextInQueue(false);
+      });
+      $('btnScoreClose').addEventListener('click', closeScoreModal);
+      $('scoreOverlay').addEventListener('click', (e) => {
+        if (e.target === $('scoreOverlay')) closeScoreModal();
+      });
 
       // ==========================================
       // Initialize App

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'karaoke-studio-pwa-v4';
+const CACHE_NAME = 'karaoke-studio-pwa-v5';
 const ASSETS = [
   './',
   './index.html',
