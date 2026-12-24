@@ -1272,6 +1272,7 @@
           <div class="queue-toolbar">
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" id="btnQueueNext">⏭ เล่นเพลงถัดไป (Next)</button>
+              <button type="button" class="btn btn-cyan btn-sm" id="btnLoadTop10">🎸 10 เพลงฮิตลูกทุ่ง-เพื่อชีวิต</button>
             </div>
             <button type="button" class="btn btn-danger btn-sm btn-hold" id="btnClearQueue" title="กดค้าง 1.2 วินาทีเพื่อล้างคิวทั้งหมด">
               <span class="hold-fill" id="clearQueueFill"></span>
@@ -1454,8 +1455,22 @@
         API_KEY: 'karaoke_yt_api_key_v1',
         AUTO_KARAOKE: 'karaoke_auto_suffix_v1',
         QUEUE: 'karaoke_queue_v1',
-        NOW_PLAYING: 'karaoke_now_playing_v1'
+        NOW_PLAYING: 'karaoke_now_playing_v1',
+        SEEDED_TOP10: 'karaoke_seeded_top10_lukthung_v1'
       };
+
+      const DEFAULT_TOP10_SONGS = [
+        { id: 'QOIrYnSLvwA', title: 'คำว่าฮักกัน มันเหี่ยถิ่มไส - มนต์แคน แก่นคูน (คาราโอเกะ)', channel: 'GMM Karaoke' },
+        { id: 'ScAeO2hCM-I', title: 'ดอกหญ้าในป่าปูน - ต่าย อรทัย (คาราโอเกะ)', channel: 'GMM Karaoke' },
+        { id: 'S3ljoxTzWkU', title: 'ไม่มีข้อแม้ตั้งแต่เริ่มต้น - ไผ่ พงศธร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+        { id: 'gY1Pm111UWQ', title: 'ละครชีวิต - ไมค์ ภิรมย์พร (คาราโอเกะ)', channel: 'GMM Karaoke' },
+        { id: 'ReF0Hol-6_I', title: 'คู่คอง Ost.นาคี - ก้อง ห้วยไร่ (Official Karaoke)', channel: 'Ch3Thailand Music' },
+        { id: '8x6w1BjHAqY', title: 'ทะเลใจ - คาราบาว (Official Karaoke)', channel: 'Carabao Official' },
+        { id: 'bJHDx0N23Hg', title: 'ตลอดเวลา - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+        { id: 'BiUnYD4e_DU', title: 'เสมอ - พงษ์สิทธิ์ คำภีร์ (คาราโอเกะ)', channel: 'NJ MUSIC' },
+        { id: 'ftHiO8bPF0s', title: 'คิดถึง - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' },
+        { id: 'Kkml5B87qoE', title: 'มือปืน - พงษ์สิทธิ์ คำภีร์ (เพื่อชีวิต คาราโอเกะ)', channel: 'เพื่อชีวิต คาราโอเกะ' }
+      ];
 
       const state = {
         stageMode: 'youtube', // 'youtube' | 'local'
@@ -2958,9 +2973,37 @@
       });
 
       // ==========================================
+      // Pre-load Top 10 Luk Thung & Phuea Chiwit
+      // ==========================================
+      function seedTop10ToQueue(force = false) {
+        if (!force && localStorage.getItem(STORAGE.SEEDED_TOP10)) return;
+        const top10Ids = new Set(DEFAULT_TOP10_SONGS.map((s) => s.id));
+        const remaining = state.queue.filter((item) => !top10Ids.has(item.id));
+        const top10Items = DEFAULT_TOP10_SONGS.map((song, i) => ({
+          ...song,
+          thumb: `https://i.ytimg.com/vi/${song.id}/mqdefault.jpg`,
+          uid: `top10_${i}_${Date.now()}`
+        }));
+        state.queue = [...top10Items, ...remaining];
+        localStorage.setItem(STORAGE.SEEDED_TOP10, '1');
+        saveJSON(STORAGE.QUEUE, state.queue);
+        renderQueue();
+        if (force) {
+          bumpQueueBadge();
+          showToast('ดึง 10 เพลงฮิตลูกทุ่ง-เพื่อชีวิต ไว้อันดับแรกของคิวแล้ว!', { type: 'success' });
+        }
+      }
+
+      const btnLoadTop10 = $('btnLoadTop10');
+      if (btnLoadTop10) {
+        btnLoadTop10.addEventListener('click', () => seedTop10ToQueue(true));
+      }
+
+      // ==========================================
       // Initialize App
       // ==========================================
       syncApiKeyUI();
+      seedTop10ToQueue(false);
       renderQueue();
       updateNowPlayingBar();
       updateMicUI();
