@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0B0D14" />
   <title>Karaoke Studio — เว็บคาราโอเกะออนไลน์</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎤</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1156,29 +1157,18 @@
             <button type="button" id="toggleAutoKaraoke" class="switch" role="switch" aria-checked="true" aria-label="เติมคำว่าคาราโอเกะอัตโนมัติ"></button>
           </div>
 
-          <!-- API Key Settings (Collapsible) -->
-          <div class="subcard">
+          <!-- Keyless Quick-Search Card (Shown when searching without API Key) -->
+          <div id="keylessSearchBox" class="subcard hidden" style="border-color: rgba(6, 182, 212, 0.45); background: rgba(6, 182, 212, 0.08);">
             <div class="subcard-header">
-              <h3 class="subcard-title">🔑 ตั้งค่า YouTube Data API v3 Key</h3>
-              <button type="button" class="btn btn-sm" id="btnToggleApiPanel">ตั้งค่า Key</button>
+              <h3 class="subcard-title" style="color:#67E8F9;">⚡ ค้นหาด่วนแบบไม่ต้องใช้ API Key</h3>
             </div>
-            <p class="hint-text" id="apiKeyStatusText">ยังไม่ได้ใส่ API Key — สามารถใช้ช่องวางลิงก์ YouTube ด้านล่างได้ทันที</p>
-            <div id="apiKeyPanel" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
-              <div class="input-group">
-                <input
-                  type="password"
-                  id="apiKeyInput"
-                  class="text-input"
-                  placeholder="วาง YouTube Data API v3 Key (AIza...)"
-                  autocomplete="off"
-                />
-                <button type="button" class="btn btn-sm" id="btnToggleKeyVis" title="แสดง/ซ่อน Key">👁️</button>
-              </div>
-              <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <button type="button" class="btn btn-primary btn-sm" id="btnSaveApiKey">บันทึก Key ลงเครื่อง</button>
-                <button type="button" class="btn btn-danger btn-sm" id="btnClearApiKey">ลบ Key</button>
-              </div>
-              <p class="hint-text">Key จะถูกเก็บไว้ในเบราว์เซอร์ของคุณ (localStorage) เท่านั้น ไม่มีการส่งไปเซิร์ฟเวอร์อื่น</p>
+            <p class="hint-text" id="keylessQueryHint">กดเปิดค้นหาบน YouTube → กดแชร์/คัดลอกลิงก์เพลง → กลับมากดปุ่มวางลิงก์ด้านล่างได้เลย</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <a id="btnOpenYouTubeSearch" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="flex:1; text-decoration:none;">
+                🔍 เปิดค้นหาบน YouTube
+              </a>
+              <button type="button" class="btn btn-cyan" id="btnPastePlayQuick" style="flex:1;">📋 วางลิงก์ &amp; เล่นทันที</button>
+              <button type="button" class="btn" id="btnPasteQueueQuick" style="flex:1;">📋 วางลิงก์เข้าคิว</button>
             </div>
           </div>
 
@@ -1191,9 +1181,10 @@
           <!-- Fallback Direct URL / Video ID -->
           <div class="subcard">
             <div class="subcard-header">
-              <h3 class="subcard-title">🔗 ทางสำรอง: วางลิงก์ YouTube หรือ Video ID โดยตรง</h3>
+              <h3 class="subcard-title">🔗 วางลิงก์ YouTube หรือ Video ID (ไม่ต้องใช้ API Key)</h3>
+              <button type="button" class="btn btn-sm btn-cyan" id="btnClipboardPaste">📋 วางจากคลิปบอร์ด</button>
             </div>
-            <p class="hint-text">ใช้งานได้ทันทีไม่ต้องใช้ API Key (รองรับ youtube.com/watch?v=..., youtu.be/..., Shorts หรือรหัส 11 ตัว)</p>
+            <p class="hint-text">ใช้งานได้ทันที! คัดลอกลิงก์จากแอป YouTube แล้วกด "วางจากคลิปบอร์ด" (รองรับ watch?v=, youtu.be, Shorts หรือรหัส 11 ตัว)</p>
             <input
               type="text"
               id="fallbackUrlInput"
@@ -1211,6 +1202,37 @@
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-cyan" id="btnFallbackQueue" style="flex:1;">➕ เพิ่มเข้าคิว</button>
               <button type="button" class="btn btn-primary" id="btnFallbackPlay" style="flex:1;">▶ เล่นทันที</button>
+            </div>
+          </div>
+
+          <!-- API Key Settings (Collapsible — Optional) -->
+          <div class="subcard">
+            <div class="subcard-header">
+              <h3 class="subcard-title">🔑 ตั้งค่า YouTube Data API v3 Key (ตัวเลือกเสริม)</h3>
+              <button type="button" class="btn btn-sm" id="btnToggleApiPanel">ตั้งค่า Key</button>
+            </div>
+            <p class="hint-text" id="apiKeyStatusText">ยังไม่ได้ใส่ API Key — พิมพ์ชื่อเพลงแล้วใช้โหมดค้นหาด่วนบน YouTube หรือวางลิงก์ด้านบนได้ทันที</p>
+            <div id="apiKeyPanel" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+              <div class="input-group">
+                <input
+                  type="password"
+                  id="apiKeyInput"
+                  class="text-input"
+                  placeholder="วาง YouTube Data API v3 Key (AIza...)"
+                  autocomplete="off"
+                />
+                <button type="button" class="btn btn-sm" id="btnToggleKeyVis" title="แสดง/ซ่อน Key">👁️</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveApiKey">บันทึก Key ลงเครื่อง</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnClearApiKey">ลบ Key</button>
+              </div>
+              <div class="alert-box alert-info" style="flex-direction:column; gap:4px;">
+                <strong>📖 วิธีขอ YouTube API Key ฟรี (ทำครั้งเดียว 2 นาที เพื่อให้ค้นหาโชว์ในหน้านี้เลย):</strong>
+                <span>1. เปิด <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener noreferrer" style="color:#67E8F9; text-decoration:underline;">YouTube Data API v3</a> แล้วกด <strong>Enable</strong> (สร้าง Project ใหม่หากยังไม่มี)</span>
+                <span>2. ไปที่ <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" style="color:#67E8F9; text-decoration:underline;">Credentials</a> → กด <strong>+ Create Credentials → API key</strong></span>
+                <span>3. คัดลอกรหัส <code>AIza...</code> มาวางในช่องด้านบนแล้วกดบันทึก (เก็บไว้ในเครื่องคุณเท่านั้น)</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1460,6 +1482,12 @@
         btnSaveApiKey: $('btnSaveApiKey'),
         btnClearApiKey: $('btnClearApiKey'),
         searchErrorBox: $('searchErrorBox'),
+        keylessSearchBox: $('keylessSearchBox'),
+        keylessQueryHint: $('keylessQueryHint'),
+        btnOpenYouTubeSearch: $('btnOpenYouTubeSearch'),
+        btnPastePlayQuick: $('btnPastePlayQuick'),
+        btnPasteQueueQuick: $('btnPasteQueueQuick'),
+        btnClipboardPaste: $('btnClipboardPaste'),
         searchResults: $('searchResults'),
         fallbackUrlInput: $('fallbackUrlInput'),
         fallbackTitleInput: $('fallbackTitleInput'),
@@ -2039,22 +2067,12 @@
           return;
         }
 
-        // Smart convenience: if user pasted a YouTube URL in search bar, handle it directly!
+        // Smart convenience: if user pasted a YouTube URL or 11-char ID in search bar, handle it directly!
         const directId = extractYouTubeId(rawQuery);
-        if (directId && (rawQuery.includes('youtube.com') || rawQuery.includes('youtu.be'))) {
+        if (directId && (rawQuery.includes('youtube.com') || rawQuery.includes('youtu.be') || /^[a-zA-Z0-9_-]{11}$/.test(rawQuery))) {
           els.fallbackUrlInput.value = rawQuery;
           await handleFallbackAdd(false);
           els.searchInput.value = '';
-          return;
-        }
-
-        if (!state.apiKey) {
-          setErrorBox(
-            els.searchErrorBox,
-            'ยังไม่ได้ตั้งค่า YouTube Data API v3 Key กรุณากด "ตั้งค่า Key" ด้านบน หรือวางลิงก์ YouTube ในช่องทางสำรองด้านล่างแทน'
-          );
-          els.apiKeyPanel.classList.remove('hidden');
-          els.btnToggleApiPanel.textContent = 'ซ่อน';
           return;
         }
 
@@ -2063,6 +2081,20 @@
           const hasThai = /[\u0E00-\u0E7F]/.test(query);
           query = `${query} ${hasThai ? 'คาราโอเกะ' : 'karaoke'}`;
         }
+
+        // Keyless Quick-Search Mode when no YouTube Data API v3 Key is configured
+        if (!state.apiKey) {
+          const ytSearchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+          els.btnOpenYouTubeSearch.href = ytSearchUrl;
+          els.btnOpenYouTubeSearch.textContent = `🔍 เปิดค้นหา "${query}" บน YouTube`;
+          els.keylessQueryHint.textContent = `โหมดไม่ต้องใช้ API Key: กดปุ่มสีแดงเพื่อค้นหา "${query}" บน YouTube → กดแชร์/คัดลอกลิงก์เพลง → กลับมากดปุ่มวางลิงก์ได้เลย`;
+          els.keylessSearchBox.classList.remove('hidden');
+          els.searchResults.innerHTML = '';
+          showToast(`พร้อมค้นหา "${query}" บน YouTube แล้ว!`, { type: 'info' });
+          return;
+        }
+
+        els.keylessSearchBox.classList.add('hidden');
 
         els.btnSearchSubmit.disabled = true;
         els.btnSearchSubmit.innerHTML = '<span class="spinner"></span>';
@@ -2084,7 +2116,10 @@
             const errReason = data?.error?.errors?.[0]?.reason || '';
             const errMsg = data?.error?.message || '';
             if (errReason === 'quotaExceeded' || errReason === 'dailyLimitExceeded') {
-              throw new Error('โควตา YouTube API ประจำวันเต็มแล้ว กรุณาใช้ช่อง "วางลิงก์ YouTube โดยตรง" ด้านล่างแทนชั่วคราว');
+              els.btnOpenYouTubeSearch.href = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`;
+              els.btnOpenYouTubeSearch.textContent = `🔍 เปิดค้นหา "${query}" บน YouTube`;
+              els.keylessSearchBox.classList.remove('hidden');
+              throw new Error('โควตา YouTube API ประจำวันเต็มแล้ว ใช้ปุ่ม "เปิดค้นหาบน YouTube" ด้านบนแทนได้ทันที');
             }
             if (res.status === 400 || res.status === 403 || errReason === 'keyInvalid') {
               throw new Error('YouTube API Key ไม่ถูกต้อง หรือยังไม่ได้เปิดใช้งาน YouTube Data API v3 ใน Google Cloud Console');
@@ -2142,7 +2177,7 @@
         addToQueue(song, btn.dataset.resAction === 'play');
       });
 
-      // Fallback Direct URL / Video ID
+      // Fallback Direct URL / Video ID + 1-Tap Clipboard Paste
       async function fetchOEmbedTitle(videoId) {
         try {
           const r = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
@@ -2185,6 +2220,34 @@
         els.fallbackUrlInput.value = '';
         els.fallbackTitleInput.value = '';
       }
+
+      async function pasteFromClipboardAndAct(mode) {
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+          showToast('เบราว์เซอร์ไม่รองรับการอ่านคลิปบอร์ดอัตโนมัติ กรุณากดวางลิงก์ในช่องด้านล่างแทน', { type: 'info' });
+          els.fallbackUrlInput.focus();
+          return;
+        }
+        try {
+          const text = (await navigator.clipboard.readText()).trim();
+          if (!text) {
+            showToast('คลิปบอร์ดว่างอยู่ กรุณาคัดลอกลิงก์เพลงจาก YouTube ก่อน', { type: 'error' });
+            return;
+          }
+          els.fallbackUrlInput.value = text;
+          if (mode === 'fill') {
+            showToast('วางลิงก์จากคลิปบอร์ดแล้ว กด "เพิ่มเข้าคิว" หรือ "เล่นทันที" ได้เลย', { type: 'success' });
+          } else {
+            await handleFallbackAdd(mode === 'play');
+          }
+        } catch {
+          showToast('ไม่ได้รับสิทธิ์อ่านคลิปบอร์ด กรุณากดค้างแล้ว "วาง" ในช่องลิงก์ด้านล่างแทน', { type: 'info' });
+          els.fallbackUrlInput.focus();
+        }
+      }
+
+      els.btnClipboardPaste.addEventListener('click', () => pasteFromClipboardAndAct('fill'));
+      els.btnPastePlayQuick.addEventListener('click', () => pasteFromClipboardAndAct('play'));
+      els.btnPasteQueueQuick.addEventListener('click', () => pasteFromClipboardAndAct('queue'));
 
       els.btnFallbackQueue.addEventListener('click', () => handleFallbackAdd(false));
       els.btnFallbackPlay.addEventListener('click', () => handleFallbackAdd(true));
